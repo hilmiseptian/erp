@@ -4,6 +4,8 @@ definitions:
     properties:
       category_id:
         type: integer
+      sub_category_id:
+        type: integer
       cost_price:
         type: string
       description:
@@ -20,6 +22,39 @@ definitions:
         type: string
       unit:
         type: string
+    type: object
+  handlers.categoryPayload:
+    properties:
+      branch_ids:
+        items:
+          type: integer
+        type: array
+      is_active:
+        type: boolean
+      name:
+        type: string
+      sort_order:
+        type: integer
+    type: object
+  handlers.subCategoryPayload:
+    properties:
+      category_id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+    type: object
+  handlers.branchPayload:
+    properties:
+      address:
+        type: string
+      city:
+        type: string
+      name:
+        type: string
+    required:
+    - name
     type: object
   handlers.purchaseRequestLinePayload:
     properties:
@@ -1339,6 +1374,271 @@ paths:
       summary: List item categories
       tags:
       - Items
+  /api/items/subcategories:
+    get:
+      parameters:
+      - description: Parent category ID
+        in: query
+        name: category_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List item subcategories
+      tags:
+      - Items
+  /api/branches:
+    get:
+      parameters:
+      - in: query
+        name: search
+        type: string
+      - enum:
+        - all
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - in: query
+        name: page
+        type: integer
+      - in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: Company branches with pagination
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List branches for the authenticated company
+      tags:
+      - Branches
+    post:
+      parameters:
+      - in: body
+        name: branch
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.branchPayload'
+      responses:
+        "201":
+          description: Branch created
+      security:
+      - BearerAuth: []
+      summary: Create a branch
+      tags:
+      - Branches
+  /api/branches/{id}:
+    put:
+      parameters:
+      - description: Branch ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: branch
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.branchPayload'
+      responses:
+        "200":
+          description: Branch updated
+      security:
+      - BearerAuth: []
+      summary: Update a branch
+      tags:
+      - Branches
+  /api/branches/{id}/status:
+    patch:
+      parameters:
+      - description: Branch ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: status
+        required: true
+        schema:
+          properties:
+            is_active:
+              type: boolean
+          required:
+          - is_active
+          type: object
+      responses:
+        "200":
+          description: Branch status updated
+      security:
+      - BearerAuth: []
+      summary: Activate or deactivate a branch
+      tags:
+      - Branches
+  /api/categories:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List categories
+      tags:
+      - Categories
+    post:
+      parameters:
+      - in: body
+        name: category
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.categoryPayload'
+      responses:
+        "201":
+          description: Category created
+      security:
+      - BearerAuth: []
+      summary: Create category
+      tags:
+      - Categories
+  /api/categories/branches:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List company branches available to categories
+      tags:
+      - Categories
+  /api/categories/{id}:
+    put:
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: category
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.categoryPayload'
+      responses:
+        "200":
+          description: Category updated
+      security:
+      - BearerAuth: []
+      summary: Update category
+      tags:
+      - Categories
+  /api/categories/{id}/status:
+    patch:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: status
+        required: true
+        schema:
+          type: object
+      responses:
+        "200":
+          description: Status updated
+      security:
+      - BearerAuth: []
+      summary: Activate or deactivate category
+      tags:
+      - Categories
+  /api/subcategories:
+    get:
+      parameters:
+      - in: query
+        name: category_id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List subcategories
+      tags:
+      - Categories
+    post:
+      parameters:
+      - in: body
+        name: subcategory
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.subCategoryPayload'
+      responses:
+        "201":
+          description: Subcategory created
+      security:
+      - BearerAuth: []
+      summary: Create subcategory
+      tags:
+      - Categories
+  /api/subcategories/{id}:
+    put:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: subcategory
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.subCategoryPayload'
+      responses:
+        "200":
+          description: Subcategory updated
+      security:
+      - BearerAuth: []
+      summary: Update subcategory
+      tags:
+      - Categories
+  /api/subcategories/{id}/status:
+    patch:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        type: integer
+      - in: body
+        name: status
+        required: true
+        schema:
+          type: object
+      responses:
+        "200":
+          description: Status updated
+      security:
+      - BearerAuth: []
+      summary: Activate or deactivate subcategory
+      tags:
+      - Categories
   /api/me:
     get:
       responses:

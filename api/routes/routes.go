@@ -29,6 +29,17 @@ func SetupRoutes(router *gin.Engine, cfg config.Config, db *sql.DB) {
 	api.Use(middleware.AuthMiddleware(cfg.LaravelAPIURL))
 
 	api.GET("/me", handlers.Me)
+	branchRepository := repositories.NewBranchRepository(db)
+	branchService := services.NewBranchService(branchRepository)
+	branchHandler := handlers.NewBranchHandler(branchService)
+	branches := api.Group("/branches")
+	{
+		branches.GET("", branchHandler.List)
+		branches.POST("", branchHandler.Create)
+		branches.PUT("/:id", branchHandler.Update)
+		branches.PATCH("/:id/status", branchHandler.SetActive)
+	}
+
 	customerRepository := repositories.NewCustomerRepository(db)
 	customerService := services.NewCustomerService(customerRepository)
 	customerHandler := handlers.NewCustomerHandler(customerService)
@@ -61,10 +72,30 @@ func SetupRoutes(router *gin.Engine, cfg config.Config, db *sql.DB) {
 	{
 		items.GET("", itemHandler.List)
 		items.GET("/categories", itemHandler.Categories)
+		items.GET("/subcategories", itemHandler.SubCategories)
 		items.GET("/:id", itemHandler.Get)
 		items.POST("", itemHandler.Create)
 		items.PUT("/:id", itemHandler.Update)
 		items.PATCH("/:id/status", itemHandler.SetActive)
+	}
+
+	categoryRepository := repositories.NewCategoryRepository(db)
+	categoryService := services.NewCategoryService(categoryRepository)
+	categoryHandler := handlers.NewCategoryHandler(categoryService)
+	categories := api.Group("/categories")
+	{
+		categories.GET("/branches", categoryHandler.Branches)
+		categories.GET("", categoryHandler.Categories)
+		categories.POST("", categoryHandler.SaveCategory)
+		categories.PUT("/:id", categoryHandler.SaveCategory)
+		categories.PATCH("/:id/status", categoryHandler.SetCategoryActive)
+	}
+	subCategories := api.Group("/subcategories")
+	{
+		subCategories.GET("", categoryHandler.SubCategories)
+		subCategories.POST("", categoryHandler.SaveSubCategory)
+		subCategories.PUT("/:id", categoryHandler.SaveSubCategory)
+		subCategories.PATCH("/:id/status", categoryHandler.SetSubCategoryActive)
 	}
 
 	prRepository := repositories.NewPurchaseRequestRepository(db)

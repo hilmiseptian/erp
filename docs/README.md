@@ -2,6 +2,8 @@
 
 Dokumentasi kerja ERP selama tahap pengembangan dan pengujian manual. Semua perubahan pra-production memperbarui dokumentasi versi 1; belum membuat versi dokumentasi baru.
 
+ERP dan POS adalah satu sistem terpadu tanpa mode POS-only. ERP memusatkan master bisnis dan POS menjalankan transaksi dengan mengonsumsi master bersama melalui API. Perubahan master, kontrak API, dan skema database perlu dikoordinasikan lintas repo.
+
 ## Isi
 
 - [Changelog](CHANGELOG.md): ringkasan perubahan fitur terakhir.
@@ -16,5 +18,7 @@ Dokumentasi kerja ERP selama tahap pengembangan dan pengujian manual. Semua peru
 - Goods Deliveries tersedia pada Inventory dan dapat memproses pengiriman parsial dari Sales Order; status posted tidak dapat diedit atau dibatalkan. Transfer belum menjadi source type aktif.
 - Stock Transfers tersedia pada Inventory dengan dispatch dan receipt parsial; dispatch membuat Goods Delivery dan receipt menambah stok branch tujuan memakai HPP shipment asal.
 - Kuantitas transaksi PR, PO, GR, dan POS menggunakan bilangan bulat. Migration disimpan di repo POS dan belum dijalankan.
+- Category dan Subcategory memakai tabel master POS yang sudah ada; migration POS menambahkan `items.sub_category_id` nullable agar data item lama serta kontrak POS yang belum memakai subcategory tetap kompatibel. Migration belum dijalankan.
+- Master Branch kini dikelola melalui API dan UI ERP dengan schema serta ID POS yang sama. Endpoint tulis POS sengaja tetap aktif selama masa transisi; hapus/nonaktifkan setelah migrasi master branch dinyatakan selesai.
 
 Perbarui CHANGELOG dan FEATURE-REGISTRY saat fitur selesai. Perbarui PRD/API ketika aturan atau kontrak berubah.

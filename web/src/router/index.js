@@ -17,6 +17,8 @@ import CustomerListView from '@/views/customers/CustomerListView.vue'
 import SalesOrderView from '@/views/sales/SalesOrderView.vue'
 import GoodDeliveryView from '@/views/inventory/GoodDeliveryView.vue'
 import StockTransferView from '@/views/inventory/StockTransferView.vue'
+import CategoryListView from '@/views/categories/CategoryListView.vue'
+import BranchListView from '@/views/branches/BranchListView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -54,6 +56,18 @@ const router = createRouter({
           name: 'items',
           component: ItemListView,
           meta: { title: 'Master Item' },
+        },
+        {
+          path: 'categories',
+          name: 'categories',
+          component: CategoryListView,
+          meta: { title: 'Categories' },
+        },
+        {
+          path: 'branches',
+          name: 'branches',
+          component: BranchListView,
+          meta: { title: 'Branches' },
         },
         {
           path: 'suppliers',

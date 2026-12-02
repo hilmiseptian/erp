@@ -34,6 +34,9 @@ func (s *ItemService) Get(companyID, id uint64) (*models.Item, error) {
 func (s *ItemService) Categories(companyID uint64) ([]models.ItemCategory, error) {
 	return s.Repo.Categories(companyID)
 }
+func (s *ItemService) SubCategories(companyID, categoryID uint64) ([]models.ItemSubCategory, error) {
+	return s.Repo.SubCategories(companyID, categoryID)
+}
 
 func (s *ItemService) Save(companyID, id uint64, item models.Item) error {
 	item.Name = strings.TrimSpace(item.Name)
@@ -59,6 +62,15 @@ func (s *ItemService) Save(companyID, id uint64, item models.Item) error {
 	}
 	if !valid {
 		return fmt.Errorf("%w: category is unavailable", ErrItemInvalid)
+	}
+	if item.SubCategoryID != nil {
+		validSubCategory, err := s.Repo.SubCategoryBelongsToCategory(companyID, item.CategoryID, *item.SubCategoryID)
+		if err != nil {
+			return err
+		}
+		if !validSubCategory {
+			return fmt.Errorf("%w: subcategory must belong to the selected category", ErrItemInvalid)
+		}
 	}
 	exists, err := s.Repo.SKUExists(companyID, item.SKU, id)
 	if err != nil {

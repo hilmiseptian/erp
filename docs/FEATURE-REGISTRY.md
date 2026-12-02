@@ -6,9 +6,10 @@
 | API Documentation | Tersedia | Halaman Swagger UI di `/api-docs`; memakai spesifikasi swaggo dan Try it out. |
 | Supplier | Tersedia | CRUD per company; schema supplier digunakan bersama POS. |
 | Customer | MVP tersedia lokal | Master customer B2B per company; kode unik per company, data pajak/kontak/alamat, aktif/nonaktif. Migration disimpan di repo POS dan belum dijalankan. |
+| Branch | MVP tersedia lokal | ERP mengelola branch dalam company aktif melalui tabel bersama `branches`; kode tetap unik global, status dapat dinonaktifkan, penghapusan fisik tidak disediakan. Endpoint tulis POS tetap ada selama transisi. |
 | Master Item ERP | MVP tersedia | List, search/filter kategori dan status, detail, tambah/edit, aktif/nonaktif. Company-scoped. |
 | Saldo item | Tersedia di Stock | Saldo terkini ditampilkan per company, branch, dan item; nilai pembukaan disiapkan nol. |
-| Category | Referensi tersedia | Modul Item memakai kategori aktif company atau kategori global yang tersedia di database. |
+| Category and Subcategory | MVP tersedia lokal | ERP mengelola kategori per company dan branch serta subcategory per category. Item mempertahankan `category_id` dan dapat memakai nullable `sub_category_id`; migration aditif disimpan di repo POS dan belum dijalankan. |
 | Purchase Request (PR) | MVP tersedia lokal | Header/detail sesuai skema yang disetujui; memuat tanggal PR dan tanggal dibutuhkan (`req_date`); supplier dan branch per company, harga/kuantitas per item, total header dihitung dari detail; dapat diedit saat open atau dibatalkan. Migration belum dijalankan. |
 | Purchase Order (PO) | MVP lokal | Satu PO bersumber dari satu PR melalui `ref_num`; PR dapat dipenuhi parsial, kuantitas tersisa dihitung per item, harga PO boleh berbeda, due date wajib. Header/detail dan migration POS tersedia; migration belum dijalankan. |
 | Inventory ledger / stock card | MVP tersedia | Ringkasan saldo per branch dan rincian pergerakan; GR menambah stok pada HPP PO, POS mengurangi stok saat pembayaran pada moving average. |
@@ -20,6 +21,6 @@
 | Invoice | Belum dibuat | Scope pembayaran/accounting belum ditentukan. |
 | Advanced item data | Rencana | Unit conversion, barcode, lot/batch, serial, expiry, non-stock/service. |
 
-## Batas paket
+## Model produk terpadu
 
-POS-only tetap memiliki pengelolaan item sederhana. Paket ERP menggunakan master item ERP yang lebih lengkap. Entitlement paket dan sinkronisasi operasional masih perlu dirancang.
+ERP dan POS merupakan satu sistem terpadu; mode POS-only tidak termasuk dalam cakupan produk. ERP menjadi pusat pengelolaan master bisnis dan POS berfokus pada transaksi serta mengonsumsi master melalui kontrak API sistem. Kepemilikan tiap master, endpoint konsumen, dan otorisasi perlu diselaraskan lintas repo sebelum perubahan implementasi.

@@ -3,6 +3,7 @@ import itemService from "@/services/itemService";
 
 const emptyForm = () => ({
   category_id: "",
+  sub_category_id: "",
   name: "",
   sku: "",
   description: "",
@@ -16,6 +17,7 @@ const emptyForm = () => ({
 export function useItems() {
   const items = ref([]);
   const categories = ref([]);
+  const subcategories = ref([]);
   const loading = ref(false);
   const saving = ref(false);
   const error = ref("");
@@ -31,6 +33,18 @@ export function useItems() {
   const formError = ref("");
   const form = reactive(emptyForm());
   const pageCount = computed(() => Math.max(pagination.value.total_pages, 1));
+
+  watch(() => form.category_id, async (id, previousId) => {
+    if (formOpen.value && id !== previousId) form.sub_category_id = "";
+    subcategories.value = [];
+    if (!id) return;
+    try {
+      const { data } = await itemService.subcategories(id);
+      subcategories.value = data.data || [];
+    } catch (err) {
+      formError.value = err.response?.data?.message || "Failed to load subcategories.";
+    }
+  });
 
   async function loadItems() {
     loading.value = true;
@@ -60,7 +74,7 @@ export function useItems() {
 
   function openCreate() {
     editing.value = null;
-    Object.assign(form, emptyForm(), { category_id: categories.value[0]?.id || "" });
+    Object.assign(form, emptyForm(), { category_id: categories.value[0]?.id ? String(categories.value[0].id) : "" });
     formError.value = "";
     formOpen.value = true;
   }
@@ -74,11 +88,16 @@ export function useItems() {
         ...emptyForm(),
         ...data.data,
         category_id: String(data.data.category_id),
+        sub_category_id: data.data.sub_category_id ? String(data.data.sub_category_id) : "",
         description: data.data.description || "",
         min_stock: String(data.data.min_stock),
         cost_price: data.data.cost_price,
         selling_price: data.data.selling_price,
       });
+      if (data.data.category_id) {
+        const response = await itemService.subcategories(data.data.category_id);
+        subcategories.value = response.data.data || [];
+      }
       formOpen.value = true;
     } catch (err) {
       error.value = err.response?.data?.message || "Failed to load item details.";
@@ -91,6 +110,7 @@ export function useItems() {
     const payload = {
       ...form,
       category_id: Number(form.category_id),
+      sub_category_id: form.sub_category_id ? Number(form.sub_category_id) : null,
       min_stock: Number(form.min_stock),
       description: form.description.trim() || null,
     };
@@ -128,7 +148,7 @@ export function useItems() {
   });
 
   return {
-    items, categories, loading, saving, error, notice, searchInput, search, status,
+    items, categories, subcategories, loading, saving, error, notice, searchInput, search, status,
     categoryId, page, pagination, formOpen, editing, formError, form, pageCount,
     loadItems, openCreate, openEdit, saveItem, toggleStatus,
   };

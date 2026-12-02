@@ -18,15 +18,16 @@ func NewItemHandler(service *services.ItemService) *ItemHandler {
 }
 
 type itemRequest struct {
-	CategoryID   uint64  `json:"category_id"`
-	Name         string  `json:"name"`
-	SKU          string  `json:"sku"`
-	Description  *string `json:"description"`
-	CostPrice    string  `json:"cost_price"`
-	SellingPrice string  `json:"selling_price"`
-	MinStock     int64   `json:"min_stock"`
-	Unit         string  `json:"unit"`
-	IsActive     *bool   `json:"is_active"`
+	CategoryID    uint64  `json:"category_id"`
+	SubCategoryID *uint64 `json:"sub_category_id"`
+	Name          string  `json:"name"`
+	SKU           string  `json:"sku"`
+	Description   *string `json:"description"`
+	CostPrice     string  `json:"cost_price"`
+	SellingPrice  string  `json:"selling_price"`
+	MinStock      int64   `json:"min_stock"`
+	Unit          string  `json:"unit"`
+	IsActive      *bool   `json:"is_active"`
 }
 
 func (r itemRequest) model() models.Item {
@@ -34,7 +35,7 @@ func (r itemRequest) model() models.Item {
 	if r.IsActive != nil {
 		active = *r.IsActive
 	}
-	return models.Item{CategoryID: r.CategoryID, Name: r.Name, SKU: r.SKU, Description: r.Description, CostPrice: r.CostPrice, SellingPrice: r.SellingPrice, MinStock: r.MinStock, Unit: r.Unit, IsActive: active}
+	return models.Item{CategoryID: r.CategoryID, SubCategoryID: r.SubCategoryID, Name: r.Name, SKU: r.SKU, Description: r.Description, CostPrice: r.CostPrice, SellingPrice: r.SellingPrice, MinStock: r.MinStock, Unit: r.Unit, IsActive: active}
 }
 func itemCompany(c *gin.Context) uint64 {
 	u, ok := c.Get("authUser")
@@ -57,6 +58,7 @@ func itemCompany(c *gin.Context) uint64 {
 // @Param search query string false "Search name, SKU, or description"
 // @Param status query string false "active or inactive"
 // @Param category_id query int false "Category ID"
+// @Param sub_category_id query int false "Subcategory ID"
 // @Success 200 {object} map[string]interface{}
 // @Failure 401 {object} map[string]string
 // @Router /api/items [get]
@@ -94,6 +96,27 @@ func (h *ItemHandler) Categories(c *gin.Context) {
 		return
 	}
 	c.JSON(200, gin.H{"data": items})
+}
+
+// SubCategories lists active subcategories for an item category.
+// @Summary List item subcategories
+// @Tags Items
+// @Security BearerAuth
+// @Param category_id query int true "Category ID"
+// @Success 200 {object} map[string]interface{}
+// @Router /api/items/subcategories [get]
+func (h *ItemHandler) SubCategories(c *gin.Context) {
+	categoryID, err := strconv.ParseUint(c.Query("category_id"), 10, 64)
+	if err != nil || categoryID == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "A valid category_id is required"})
+		return
+	}
+	items, err := h.Service.SubCategories(itemCompany(c), categoryID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to retrieve subcategories"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": items})
 }
 
 // Get returns one item in the authenticated company.

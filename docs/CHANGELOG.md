@@ -25,4 +25,9 @@ Dokumen ini diperbarui terus selama manual testing dan pengembangan. Jangan buat
 - Menambahkan logging terstruktur `log/slog` untuk request API dan error server; log JSON memuat request ID serta payload JSON terbatas yang disamarkan, tanpa menyimpan log ke `branch_event`.
 - Menambahkan MVP Stock Transfer dengan dispatch parsial melalui Goods Delivery, receipt parsial per GD, validasi kuantitas dan saldo sumber secara atomik, serta HPP asal yang dipertahankan saat penerimaan tujuan. Migration disimpan di repo POS dan belum dijalankan.
 
+- Menetapkan ERP dan POS sebagai satu sistem terpadu tanpa mode POS-only; ERP menjadi pusat master bisnis dan POS berfokus pada transaksi.
+- Menambahkan modul master Category dan Subcategory ERP dengan relasi branch category yang kompatibel dengan POS, status aktif/nonaktif, dan pilihan subcategory pada item.
+- Menambahkan kolom nullable `items.sub_category_id` melalui migration aditif di repo POS; migration belum dijalankan.
+- Menambahkan Master Branch di ERP dengan pencarian/status, pembuatan kode global, edit data, dan aktif/nonaktif; tabel dan ID branch bersama tetap dipakai POS selama transisi.
+
 Catat fitur yang selesai, perubahan perilaku, dan batasan yang relevan di bawah entri versi ini.

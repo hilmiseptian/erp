@@ -36,7 +36,9 @@ func (r *ItemRepository) List(companyID uint64, search, status string, categoryI
 	queryArgs := append(append([]any{}, args...), limit, offset)
 	rows, err := r.DB.Query(`SELECT i.id,i.company_id,i.category_id,c.name,i.name,i.sku,i.description,
 		i.cost_price,i.selling_price,i.min_stock,i.unit,i.is_active,i.created_at,i.updated_at
+		, i.sub_category_id, sc.name
 		FROM items i LEFT JOIN categories c ON c.id=i.category_id AND (c.company_id=i.company_id OR c.company_id IS NULL)
+		LEFT JOIN sub_categories sc ON sc.id=i.sub_category_id AND sc.company_id=i.company_id
 		WHERE `+clause+` ORDER BY i.name,i.id LIMIT ? OFFSET ?`, queryArgs...)
 	if err != nil {
 		return nil, 0, err
@@ -56,7 +58,9 @@ func (r *ItemRepository) List(companyID uint64, search, status string, categoryI
 func (r *ItemRepository) Get(companyID, id uint64) (*models.Item, error) {
 	row := r.DB.QueryRow(`SELECT i.id,i.company_id,i.category_id,c.name,i.name,i.sku,i.description,
 		i.cost_price,i.selling_price,i.min_stock,i.unit,i.is_active,i.created_at,i.updated_at
+		, i.sub_category_id, sc.name
 		FROM items i LEFT JOIN categories c ON c.id=i.category_id AND (c.company_id=i.company_id OR c.company_id IS NULL)
+		LEFT JOIN sub_categories sc ON sc.id=i.sub_category_id AND sc.company_id=i.company_id
 		WHERE i.company_id=? AND i.id=? LIMIT 1`, companyID, id)
 	item, err := scanItem(row)
 	if err != nil {
@@ -82,9 +86,32 @@ func (r *ItemRepository) Categories(companyID uint64) ([]models.ItemCategory, er
 	return result, rows.Err()
 }
 
+func (r *ItemRepository) SubCategories(companyID, categoryID uint64) ([]models.ItemSubCategory, error) {
+	rows, err := r.DB.Query(`SELECT id,category_id,name FROM sub_categories WHERE company_id=? AND category_id=? AND is_active=1 ORDER BY name,id`, companyID, categoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]models.ItemSubCategory, 0)
+	for rows.Next() {
+		var item models.ItemSubCategory
+		if err := rows.Scan(&item.ID, &item.CategoryID, &item.Name); err != nil {
+			return nil, err
+		}
+		result = append(result, item)
+	}
+	return result, rows.Err()
+}
+
 func (r *ItemRepository) CategoryBelongsToCompany(companyID, categoryID uint64) (bool, error) {
 	var count int
 	err := r.DB.QueryRow(`SELECT COUNT(*) FROM categories WHERE id=? AND is_active=1 AND (company_id=? OR company_id IS NULL)`, categoryID, companyID).Scan(&count)
+	return count > 0, err
+}
+
+func (r *ItemRepository) SubCategoryBelongsToCategory(companyID, categoryID, subCategoryID uint64) (bool, error) {
+	var count int
+	err := r.DB.QueryRow(`SELECT COUNT(*) FROM sub_categories WHERE id=? AND category_id=? AND company_id=? AND is_active=1`, subCategoryID, categoryID, companyID).Scan(&count)
 	return count > 0, err
 }
 
@@ -96,8 +123,8 @@ func (r *ItemRepository) SKUExists(companyID uint64, sku string, excludeID uint6
 }
 
 func (r *ItemRepository) Create(companyID uint64, item models.Item) (uint64, error) {
-	result, err := r.DB.Exec(`INSERT INTO items (company_id,category_id,name,sku,description,cost_price,selling_price,min_stock,unit,is_active) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		companyID, item.CategoryID, item.Name, item.SKU, item.Description, item.CostPrice, item.SellingPrice, item.MinStock, item.Unit, item.IsActive)
+	result, err := r.DB.Exec(`INSERT INTO items (company_id,category_id,sub_category_id,name,sku,description,cost_price,selling_price,min_stock,unit,is_active) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+		companyID, item.CategoryID, item.SubCategoryID, item.Name, item.SKU, item.Description, item.CostPrice, item.SellingPrice, item.MinStock, item.Unit, item.IsActive)
 	if err != nil {
 		return 0, err
 	}
@@ -106,8 +133,8 @@ func (r *ItemRepository) Create(companyID uint64, item models.Item) (uint64, err
 }
 
 func (r *ItemRepository) Update(companyID, id uint64, item models.Item) error {
-	_, err := r.DB.Exec(`UPDATE items SET category_id=?,name=?,sku=?,description=?,cost_price=?,selling_price=?,min_stock=?,unit=?,is_active=? WHERE company_id=? AND id=?`,
-		item.CategoryID, item.Name, item.SKU, item.Description, item.CostPrice, item.SellingPrice, item.MinStock, item.Unit, item.IsActive, companyID, id)
+	_, err := r.DB.Exec(`UPDATE items SET category_id=?,sub_category_id=?,name=?,sku=?,description=?,cost_price=?,selling_price=?,min_stock=?,unit=?,is_active=? WHERE company_id=? AND id=?`,
+		item.CategoryID, item.SubCategoryID, item.Name, item.SKU, item.Description, item.CostPrice, item.SellingPrice, item.MinStock, item.Unit, item.IsActive, companyID, id)
 	return err
 }
 
@@ -126,12 +153,21 @@ func (r *ItemRepository) SetActive(companyID, id uint64, active bool) error {
 func scanItem(row scanner) (models.Item, error) {
 	var i models.Item
 	var categoryName sql.NullString
-	err := row.Scan(&i.ID, &i.CompanyID, &i.CategoryID, &categoryName, &i.Name, &i.SKU, &i.Description, &i.CostPrice, &i.SellingPrice, &i.MinStock, &i.Unit, &i.IsActive, &i.CreatedAt, &i.UpdatedAt)
+	var subCategoryID sql.NullInt64
+	var subCategoryName sql.NullString
+	err := row.Scan(&i.ID, &i.CompanyID, &i.CategoryID, &categoryName, &i.Name, &i.SKU, &i.Description, &i.CostPrice, &i.SellingPrice, &i.MinStock, &i.Unit, &i.IsActive, &i.CreatedAt, &i.UpdatedAt, &subCategoryID, &subCategoryName)
 	if err != nil {
 		return i, fmt.Errorf("scan item: %w", err)
 	}
 	if categoryName.Valid {
 		i.CategoryName = categoryName.String
+	}
+	if subCategoryID.Valid {
+		value := uint64(subCategoryID.Int64)
+		i.SubCategoryID = &value
+	}
+	if subCategoryName.Valid {
+		i.SubCategoryName = subCategoryName.String
 	}
 	return i, nil
 }

@@ -4,7 +4,7 @@ import { formatCurrency } from '@/utils/formatters';
 import { useItems } from '@/composables/useItems';
 
 const {
-  items, categories, loading, saving, error, notice, searchInput, search, status,
+  items, categories, subcategories, loading, saving, error, notice, searchInput, search, status,
   categoryId, page, pagination, formOpen, editing, formError, form, pageCount,
   loadItems, openCreate, openEdit, saveItem, toggleStatus,
 } = useItems();
@@ -32,13 +32,13 @@ const {
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 class="font-semibold text-slate-800">Item list</h2><p class="text-xs text-slate-500">{{ pagination.total }} items</p></div></div>
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[850px] text-left text-sm">
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th scope="col" class="px-5 py-3">Item</th><th scope="col" class="px-5 py-3">Category</th><th scope="col" class="px-5 py-3">Cost price</th><th scope="col" class="px-5 py-3">Selling price</th><th scope="col" class="px-5 py-3">Status</th><th scope="col" class="px-5 py-3">Actions</th></tr></thead>
+        <table class="w-full min-w-[950px] text-left text-sm">
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th scope="col" class="px-5 py-3">Item</th><th scope="col" class="px-5 py-3">Category</th><th scope="col" class="px-5 py-3">Subcategory</th><th scope="col" class="px-5 py-3">Cost price</th><th scope="col" class="px-5 py-3">Selling price</th><th scope="col" class="px-5 py-3">Status</th><th scope="col" class="px-5 py-3">Actions</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-if="loading"><td colspan="6" class="px-5 py-12 text-center text-slate-500">Loading items…</td></tr>
-            <tr v-else-if="!items.length"><td colspan="6" class="px-5 py-12 text-center text-slate-500">No matching items found.</td></tr>
+            <tr v-if="loading"><td colspan="7" class="px-5 py-12 text-center text-slate-500">Loading items…</td></tr>
+            <tr v-else-if="!items.length"><td colspan="7" class="px-5 py-12 text-center text-slate-500">No matching items found.</td></tr>
             <tr v-for="item in items" v-else :key="item.id" class="hover:bg-slate-50">
-              <td class="px-5 py-4"><p class="font-medium text-slate-800">{{ item.name }}</p><p class="mt-0.5 text-xs text-slate-500">{{ item.sku }}</p></td><td class="px-5 py-4 text-slate-600">{{ item.category_name || '—' }}</td><td class="px-5 py-4 text-slate-600">{{ formatCurrency(item.cost_price, 'id-ID', 'IDR', 2) }}</td><td class="px-5 py-4 text-slate-600">{{ formatCurrency(item.selling_price, 'id-ID', 'IDR', 2) }}</td><td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="item.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">{{ item.is_active ? 'Active' : 'Inactive' }}</span></td><td class="px-5 py-4"><div class="flex gap-2"><button class="rounded-md p-2 text-blue-700 hover:bg-blue-50" :aria-label="`Edit ${item.name}`" @click="openEdit(item)"><Pencil :size="17" /></button><button class="rounded-md p-2 text-slate-600 hover:bg-slate-100" :aria-label="`${item.is_active ? 'Deactivate' : 'Activate'} ${item.name}`" @click="toggleStatus(item)"><Archive :size="17" /></button></div></td>
+              <td class="px-5 py-4"><p class="font-medium text-slate-800">{{ item.name }}</p><p class="mt-0.5 text-xs text-slate-500">{{ item.sku }}</p></td><td class="px-5 py-4 text-slate-600">{{ item.category_name || '—' }}</td><td class="px-5 py-4 text-slate-600">{{ item.sub_category_name || '—' }}</td><td class="px-5 py-4 text-slate-600">{{ formatCurrency(item.cost_price, 'id-ID', 'IDR', 2) }}</td><td class="px-5 py-4 text-slate-600">{{ formatCurrency(item.selling_price, 'id-ID', 'IDR', 2) }}</td><td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="item.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">{{ item.is_active ? 'Active' : 'Inactive' }}</span></td><td class="px-5 py-4"><div class="flex gap-2"><button class="rounded-md p-2 text-blue-700 hover:bg-blue-50" :aria-label="`Edit ${item.name}`" @click="openEdit(item)"><Pencil :size="17" /></button><button class="rounded-md p-2 text-slate-600 hover:bg-slate-100" :aria-label="`${item.is_active ? 'Deactivate' : 'Activate'} ${item.name}`" @click="toggleStatus(item)"><Archive :size="17" /></button></div></td>
             </tr>
           </tbody>
         </table>
@@ -54,6 +54,7 @@ const {
           <label class="space-y-1.5 text-sm font-medium text-slate-700">Item name <span class="text-red-600">*</span><input v-model.trim="form.name" required maxlength="255" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
           <label class="space-y-1.5 text-sm font-medium text-slate-700">SKU <span class="text-red-600">*</span><input v-model.trim="form.sku" required maxlength="100" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
           <label class="space-y-1.5 text-sm font-medium text-slate-700">Category <span class="text-red-600">*</span><select v-model="form.category_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="" disabled>Select a category</option><option v-for="category in categories" :key="category.id" :value="String(category.id)">{{ category.name }}</option></select></label>
+          <label class="space-y-1.5 text-sm font-medium text-slate-700">Subcategory<select v-model="form.sub_category_id" :disabled="!form.category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">No subcategory</option><option v-for="subcategory in subcategories" :key="subcategory.id" :value="String(subcategory.id)">{{ subcategory.name }}</option></select></label>
           <label class="space-y-1.5 text-sm font-medium text-slate-700">Base unit <span class="text-red-600">*</span><select v-model="form.unit" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="pcs">Pcs</option><option value="kg">Kg</option><option value="liter">Liter</option><option value="box">Box</option></select></label>
           <label class="space-y-1.5 text-sm font-medium text-slate-700">Cost price<input v-model="form.cost_price" required type="number" min="0" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
           <label class="space-y-1.5 text-sm font-medium text-slate-700">Selling price<input v-model="form.selling_price" required type="number" min="0" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>

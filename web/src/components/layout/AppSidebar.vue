@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Code2,
   LayoutDashboard,
+  MapPin,
   Package,
   PackageCheck,
   ShoppingCart,
@@ -50,6 +51,8 @@ const menuGroups = [
     icon: Tags,
     children: [
       { label: "Items", path: "/items", icon: Boxes },
+      { label: "Categories", path: "/categories", icon: Tags },
+      { label: "Branches", path: "/branches", icon: MapPin },
       { label: "Suppliers", path: "/suppliers", icon: Truck },
       { label: "Customers", path: "/sales/customers", icon: Users },
     ],
